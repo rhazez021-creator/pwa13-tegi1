@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#176b50">
+  <meta name="description" content="Тағам технологының сапаны бақылау көмекшісі">
+  <title>FoodTech Assistant</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f2f6f3;
+      color: #20352c;
+    }
+    header {
+      background: #176b50;
+      color: white;
+      padding: 25px 20px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 8px; }
+    main {
+      max-width: 700px;
+      margin: 25px auto;
+      padding: 0 15px;
+    }
+    .card {
+      background: white;
+      padding: 20px;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      box-shadow: 0 3px 12px #0000000c;
+    }
+    h2 { color: #176b50; font-size: 19px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0 14px;
+      border: 1px solid #ccd9d0;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    button {
+      background: #176b50;
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    button:hover { background: #10543e; }
+    .secondary { background: #60766b; }
+    .item {
+      border-left: 4px solid #176b50;
+      background: #f4f8f5;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 6px;
+    }
+    .small { color: #60766b; font-size: 13px; }
+    footer { text-align: center; padding: 20px; color: #60766b; }
+  </style>
+</head>
+
+<body>
+<header>
+  <h1>🥗 FoodTech Assistant</h1>
+  <p>Тағам технологының цифрлық көмекшісі</p>
+  <span id="connection">Байланыс тексерілуде...</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>📋 Өнім сапасын бақылау</h2>
+
+    <label>Өнім атауы</label>
+    <input id="product" placeholder="Мысалы: Сүт, нан, ірімшік">
+
+    <label>Өнімнің температурасы (°C)</label>
+    <input id="temperature" type="number" placeholder="Мысалы: 4">
+
+    <label>Сапа жағдайы</label>
+    <select id="quality">
+      <option>Сапасы қалыпты</option>
+      <option>Қосымша тексеру қажет</option>
+      <option>Сапа талаптарына сәйкес емес</option>
+    </select>
+
+    <label>Ескертпе</label>
+    <textarea id="note" rows="3" placeholder="Тексеру нәтижесін жазыңыз"></textarea>
+
+    <button onclick="addRecord()">Мәліметті сақтау</button>
+  </section>
+
+  <section class="card">
+    <h2>⚠️ HACCP қауіп-қатерлерін бағалау</h2>
+    <label>Қауіп түрі</label>
+    <select id="risk">
+      <option>Биологиялық қауіп</option>
+      <option>Химиялық қауіп</option>
+      <option>Физикалық қауіп</option>
+    </select>
+
+    <label>Қауіп сипаттамасы</label>
+    <textarea id="riskNote" rows="2" placeholder="Мысалы: микроорганизмдердің көбеюі"></textarea>
+
+    <button onclick="addRisk()">Қауіпті сақтау</button>
+    <div id="risks"></div>
+  </section>
+
+  <section class="card">
+    <h2>📊 Өндірістік бақылау журналы</h2>
+    <div id="records">
+      <p class="small">Әзірге мәлімет енгізілген жоқ.</p>
+    </div>
+    <button class="secondary" onclick="clearRecords()">Журналды тазалау</button>
+  </section>
+
+  <section class="card">
+    <h2>📱 PWA қосымшасы</h2>
+    <p>Бұл қосымшаны құрылғыға орнатып, интернетсіз пайдалануға болады.</p>
+    <button id="installBtn" hidden>Қосымшаны орнату</button>
+    <p class="small" id="installInfo">Орнату мүмкіндігі браузерге байланысты.</p>
+  </section>
+</main>
+
+<footer>
+  FoodTech Assistant © 2026<br>
+  Тағам өнімдерінің сапасын бақылауға арналған оқу жобасы
+</footer>
+
+<script>
+  let records = JSON.parse(localStorage.getItem("foodRecords") || "[]");
+  let risks = JSON.parse(localStorage.getItem("foodRisks") || "[]");
+
+  function saveData() {
+    localStorage.setItem("foodRecords", JSON.stringify(records));
+    localStorage.setItem("foodRisks", JSON.stringify(risks));
+  }
+
+  function addRecord() {
+    const product = document.getElementById("product").value.trim();
+    const temperature = document.getElementById("temperature").value;
+    const quality = document.getElementById("quality").value;
+    const note = document.getElementById("note").value.trim();
+
+    if (!product || temperature === "") {
+      alert("Өнім атауы мен температурасын енгізіңіз!");
+      return;
+    }
+
+    records.unshift({
+      product, temperature, quality, note,
+      date: new Date().toLocaleString("kk-KZ")
+    });
+
+    saveData();
+    showRecords();
+
+    document.getElementById("product").value = "";
+    document.getElementById("temperature").value = "";
+    document.getElementById("note").value = "";
+    alert("Мәлімет сақталды!");
+  }
+
+  function addRisk() {
+    const type = document.getElementById("risk").value;
+    const description = document.getElementById("riskNote").value.trim();
+
+    if (!description) {
+      alert("Қауіп сипаттамасын енгізіңіз!");
+      return;
+    }
+
+    risks.unshift({ type, description });
+    saveData();
+    showRisks();
+    document.getElementById("riskNote").value = "";
+  }
+
+  function showRecords() {
+    const area = document.getElementById("records");
+
+    if (!records.length) {
+      area.innerHTML = '<p class="small">Әзірге мәлімет енгізілген жоқ.</p>';
+      return;
+    }
+
+    area.innerHTML = records.map(r => `
+      <div class="item">
+        <strong>${escapeHTML(r.product)}</strong><br>
+        Температура: ${escapeHTML(r.temperature)} °C<br>
+        Сапасы: ${escapeHTML(r.quality)}<br>
+        Ескертпе: ${escapeHTML(r.note || "Жоқ")}<br>
+        <span class="small">${escapeHTML(r.date)}</span>
+      </div>
+    `).join("");
+  }
+
+  function showRisks() {
+    document.getElementById("risks").innerHTML = risks.map(r => `
+      <div class="item">
+        <strong>${escapeHTML(r.type)}</strong><br>
+        ${escapeHTML(r.description)}
+      </div>
+    `).join("");
+  }
+
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;",
+      '"': "&quot;", "'": "&#39;"
+    })[c]);
+  }
+
+  function clearRecords() {
+    if (confirm("Барлық бақылау жазбаларын өшіресіз бе?")) {
+      records = [];
+      saveData();
+      showRecords();
+    }
+  }
+
+  function updateConnection() {
+    const el = document.getElementById("connection");
+    el.textContent = navigator.onLine
+      ? "🟢 Интернет бар"
+      : "🔴 Офлайн режим";
+  }
+
+  window.addEventListener("online", updateConnection);
+  window.addEventListener("offline", updateConnection);
+  updateConnection();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js")
+        .then(() => console.log("Service Worker іске қосылды"))
+        .catch(error => console.log("SW қатесі:", error));
+    });
+  }
+
+  let deferredPrompt;
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredPrompt = event;
+    document.getElementById("installBtn").hidden = false;
+  });
+
+  document.getElementById("installBtn").addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById("installBtn").hidden = true;
+  });
+
+  showRecords();
+  showRisks();
+</script>
+</body>
+</html>
